@@ -6,19 +6,39 @@ source "$(dirname "${BASH_SOURCE[0]}")/lib/common.sh"
 source "$(dirname "${BASH_SOURCE[0]}")/import.sh"
 
 #Can set other max values for fun!
-max=50
+max=20
 
 #Prompts user to ask for a commander (They have to type).
 read -r -p "Commander: " commander
 
-#Fixed cards (FOR NOW)
-cards="Mountain|Sol Ring"
+#Variable for user inputted cards
+cards=""
+
+echo "Enter cards one at a time, press Enter on an empty line when completed"
+while true; do
+	
+	#Get user input for a card
+	read -r -p "Card: " card
+	
+	#Ends loop on empty line
+	[ -z "$card" ] && break
+	
+	#If first card, simply adds card to cards variable; Otherwise adds card to cards variable with | before it
+	if [ -z "$cards" ]; then
+		cards="$card"
+	else
+		cards="$cards|$card"
+	fi
+done
+
+#If nothing was entered, simply end program and give reason why
+[ -n "$cards" ] || { echo "No cards entered."; exit 1; }
 
 #IFS is built-in variable that allows read -a to split using | instead of spaces (since card names usually have spaces).
 IFS='|' read -r -a card_list <<< "$cards"
 
 #If nothing was entered, simply end program and give reason why
-[ -n "$commander" ] || { echo "No commander given." >&2; exit 1; }
+[ -n "$commander" ] || { echo "No commander given."; exit 1; }
 
 #Get ids of decks (up to max) for specified commander and store in a variable
 ids=$(get_decks_ids "$commander" "$max")
@@ -90,7 +110,12 @@ while read -r id; do
 #variable id.
 done <<< "$ids"
 
-echo "Top 20 cards for $commander:"
+echo "Top 20 cards for $commander and cards:"
+for card in "${card_list[@]}"; do
+	echo "$card"
+done
+echo
+
 #Print each card with its number of times it appears across decks, highest is first
 for name in "${!counts[@]}"; do
 	echo "${counts[$name]} $name"
