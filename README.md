@@ -1,7 +1,10 @@
-# CS-19300-Final-Project
-Final project repo for CS 193
+# Commander Deck Card Finder Helper
+Final project repo for CS 19300
 
-Project Overview: Ideally, will be a way for a user to input their commander and current cards within their deck for a commander deck. Then, will go through a bunch of decks and then give back cards that appear the most within decks pertaining to the commander.
+Project Overview: A program where a user is able to input a commander and cards they have for a current commander deck they're building for the card game Magic: the Gathering, where it returns the top 20 cards from other commander decks who utilize the same commander and those same cards the user prompted in other decks.
+
+Problem: The two major sites for helping to build decks for this Magic: the Gathering (MTG) format are user unfriendly. One site (known as Scryfall) is a database that houses all cards, which users can search upon based on searching specific words or functions but due to how the search feature works it can often lead to hours upon hours of searching for cards. The other site (known as EDHRec), which gives the top cards for all versions/themes of a commander for their commander deck. While helpful for filling the last 5-10 slots of a commander deck, due to its lack of specification, it's very unhelpful in building a commander deck you want from scratch, with only a few cards in the deck. The idea of this program is to be somewhere in the middle, with the specification and overall helpfulness of Scryfall but the ease of use of EDHRec.
+
 
 Eisenhower Matrix:
 
