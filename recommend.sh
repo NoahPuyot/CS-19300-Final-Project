@@ -6,13 +6,16 @@ source "$(dirname "${BASH_SOURCE[0]}")/lib/common.sh"
 source "$(dirname "${BASH_SOURCE[0]}")/import.sh"
 
 #Can set other max values for fun!
-max=10
+max=50
 
 #Prompts user to ask for a commander (They have to type).
 read -r -p "Commander: " commander
 
-#Fixed card (FOR NOW)
-card="Goblin Chieftain"
+#Fixed cards (FOR NOW)
+cards="Mountain|Sol Ring"
+
+#IFS is built-in variable that allows read -a to split using | instead of spaces (since card names usually have spaces).
+IFS='|' read -r -a card_list <<< "$cards"
 
 #If nothing was entered, simply end program and give reason why
 [ -n "$commander" ] || { echo "No commander given." >&2; exit 1; }
@@ -36,10 +39,24 @@ while read -r id; do
 	#Get cards from deck and stores into variable
 	deck_cards=$(get_deck_cards "$id") || continue
 
-	#Checks if the specified card exists within the deck
-	#-q turns grep into a true or false; -i ignores capitilization; -x matches only exact text; -F treats
-	#card as plaintext
-	if echo "$deck_cards" | grep -qixF "$card"; then
+	#Temp variable that will check if a deck is "valid" or not
+	hasAllCards=true
+	
+	#card_list[@] is a shorthand for going through each value within card_list
+	for card in "${card_list[@]}"; do
+
+		#Checks if deck does not specifically has one of the cards within the card list
+		#If it doesn't, automatically stops check and "throws deck away"
+		#-q turns grep into a true or false; -i ignores capitilization; -x matches only exact text; -F treats
+		#card as plaintext
+		if ! echo "$deck_cards" | grep -qixF "$card"; then
+			hasAllCards=false
+			break
+		fi
+	done
+	
+	#If deck has all the cards, then continue the code!
+	if [ "$hasAllCards" = true ]; then
 
 		#Goes through each card within the deck and stores it in a temp variable (name), 
 		#then either adds it to the associative array if it doesn't exist
@@ -56,8 +73,16 @@ while read -r id; do
 
 		#Where the info for read is being gotten; essentially lists of all cards within the deck minus the
 		#specified card.
-		#-v grabs lines that don't match the specified card.
-		done <<< "$(echo "$deck_cards" | grep -vixF "$card" || true)"
+
+		#-v grabs lines that don't match the specified card; <(printf '%s\n' ...) will print out the
+		#cards and commander in the format in a file for grep -f to use (-f essentially will run grep on all
+		#the contents of a file, and since we are printing out the contents of card_list and commander in the
+		#structure of a file, it will run grep -f properly).
+
+		#printf '%s\n' pretty much the same as in java, prints out a formatted string based on what is specified
+		#In this case, it will print out each value in card_list, then finally the commander, and after each
+		#will print on a new line (%s specifies that's where a string will be printed; \n specifies new line).
+		done <<< "$(echo "$deck_cards" | grep -vixFf <(printf '%s\n' "${card_list[@]}" "$commander") || true)"
 	fi
 	sleep 0.5
 
