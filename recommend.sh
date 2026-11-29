@@ -13,6 +13,9 @@ max=20
 #Prompts user to ask for a commander (They have to type).
 read -r -p "Commander: " commander
 
+#If nothing was entered, simply end program and give reason why.
+[ -n "$commander" ] || { echo "No commander given."; exit 1; }
+
 #Variable for user inputted cards
 cards=""
 
