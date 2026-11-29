@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
 #What will go through decks, then find cards that are in all decks that contain cards and the commander a user inputs.
+#IMPORTANT THINGS/EXPLANATIONS OF COMPLEX PARTS OF CODES IN CAPS LOCK
+#Syntax things for personal rememberance & learning purposes in normal sentence structure
 
 #Runs common.sh and import.sh in this script (RIGHT NOW USEFUL FOR GAINING ACCESS TO import.sh FUNCTIONS)
 source "$(dirname "${BASH_SOURCE[0]}")/lib/common.sh"
@@ -37,6 +39,9 @@ done
 #IFS is built-in variable that allows read -a to split using | instead of spaces (since card names usually have spaces).
 IFS='|' read -r -a card_list <<< "$cards"
 
+#For the scheduled feature, gets the length of the card_list minus one.
+min=$((${#card_list[@]} - 1))
+
 #If nothing was entered, simply end program and give reason why
 [ -n "$commander" ] || { echo "No commander given."; exit 1; }
 
@@ -49,7 +54,17 @@ ids=$(get_decks_ids "$commander" "$max")
 count=$(echo -n "$ids" | grep -c . || true)
 
 #Creates an Associative Array (An array indexed by text rather than index numbers)
+#counts - Associative array for holding cards within decks
+#decks - Associative array for holding deck ids for the loop and for the scheduled feature.
 declare -A counts
+declare -A decks
+
+#Check for if all decks don't contain all cards listed (Will then slowly go through, seeing if decks contain atleast X
+#amount of cards.
+found=false
+
+
+#THE WHOLE POINT OF THIS LOOP IS TO GO THROUGH ID'S IN VARIABLE IDS, THEN FROM THERE CHECK IF ALL CARDS FROM CARD_LIST EXIST INSIDE THE DECK. IF IT DOES THEN ADD ALL OTHER CARDS FROM THE DECK TO THE ASSOCIATIVE ARRAY COUNTS. OTHERWISE, CONTINUE TO THE NEXT DECK.
 
 #Goes through variable ids and stores each new deck id in a temp variable known as id
 while read -r id; do
@@ -58,6 +73,7 @@ while read -r id; do
 	
 	#Get cards from deck and stores into variable
 	deck_cards=$(get_deck_cards "$id") || continue
+	all_decks["$id"]="$deck_cards"
 
 	#Temp variable that will check if a deck is "valid" or not
 	hasAllCards=true
@@ -65,11 +81,11 @@ while read -r id; do
 	#card_list[@] is a shorthand for going through each value within card_list
 	for card in "${card_list[@]}"; do
 
-		#Checks if deck does not specifically has one of the cards within the card list
-		#If it doesn't, automatically stops check and "throws deck away"
+		#Checks if deck does not specifically have one of the cards within the card list
+		#If it doesn't, automatically stops check and goes to the next deck.
 		#-q turns grep into a true or false; -i ignores capitilization; -x matches only exact text; -F treats
 		#card as plaintext
-		if ! echo "$deck_cards" | grep -qixF "$card"; then
+		if ! echo "${all_decks[$id]}"| grep -qixF "$card"; then
 			hasAllCards=false
 			break
 		fi
@@ -77,6 +93,8 @@ while read -r id; do
 	
 	#If deck has all the cards, then continue the code!
 	if [ "$hasAllCards" = true ]; then
+
+		found=true
 
 		#Goes through each card within the deck and stores it in a temp variable (name), 
 		#then either adds it to the associative array if it doesn't exist
@@ -110,11 +128,53 @@ while read -r id; do
 #variable id.
 done <<< "$ids"
 
+#Create variable outside loop to be used later.
+matched=false
+
+
+#THE POINT OF THIS LOOP IS IF NO CARDS HAVE BEEN ADDED TO THE COUNTS ASSOCIATIVE ARRAY, THEN WE GO BACK AND LOOK FOR X CARDS THROUGHOUT ALL FOUND DECKS, WHERE X IS THE NUMBER OF CARDS IN CARD_LIST - 1. IF WE STILL HAVEN'T FOUND CARDS, REPEAT THIS PROJECT WITH X - 1, THEN X - 2, THEN SO ON SO FORTH UNTIL EITHER CARDS HAVE BEEN ADDED TO COUNTS OR X HAS REACHED0. 
+if [ "$found" = false ]; then
+
+	#-gt is greater than
+	while [ "$min" -gt 0 ]; do
+		
+		#!all_decks[@] goes through all indexes instead of all values at all indexes
+		for id in "${!all_decks[@]}"; do
+
+			#Counter to see if X amount of cards from card_list appear in a deck
+			found=0
+
+			for card in "${card_list[@]}"; do
+				if echo "${all_decks[$id]}" | grep -qixF "$card"; then
+					found=$((found + 1))
+				fi
+			done
+			
+			#If X amount of cards have been found from card_list, add to count!
+			if [ "$found" -ge "$min" ]; then
+				matched=true
+				while read -r name; do
+					[ -z "$name" ] && continue
+					counts["$name"]=$(( ${counts["$name"]:-0} + 1 ))
+				done <<< "$(echo "${all_decks[$id]}" | grep -vixFf <(printf '%s\n' "${card_list[@]}" "$commander") || true)"
+			fi
+		done
+		
+		[ "$matched" = true ] && break
+		min=$((min - 1))
+	done
+fi
+
 echo "Top 20 cards for $commander and cards:"
 for card in "${card_list[@]}"; do
 	echo "$card"
 done
 echo
+
+if [ "$matched" = false ]; then
+	echo "No such cards"
+	exit
+fi	
 
 #Print each card with its number of times it appears across decks, highest is first
 for name in "${!counts[@]}"; do
