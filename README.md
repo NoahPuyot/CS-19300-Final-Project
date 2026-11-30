@@ -55,5 +55,9 @@ Roadmap:
 
 ---------------------------------------------------
 Demo:
+https://youtu.be/RQSUpLiIYQE
+__________________________________________________________
 
-
+ONE FINAL NOTE:
+When running the program, due to Archidekt's API/servers, they hate having multiple requests in a short span of time/high amounts of traffic, as well as limiting the amount of pages one can access. Because of this, I have had to A. add intentional pauses in order to stay within the limits of the API (which means adding more and more cards in a prompt takes longer and longer to complete) and B. limit the max decks allowed to a very small number (It is the max variable towards the top in recommend.sh. For the demo and the script itself I have left the max at 20, making testing easy but not as accurate as it could be. You can change the max variable, just be wary of longer processing time, more decks that the program has to go through).
+-
